@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -124,7 +125,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   <div class="field"><label>Street address</label><input id="f-street" placeholder="123 Oak St"></div>
   <div class="field-row">
     <div class="field"><label>City</label><input id="f-city" placeholder="Naperville"></div>
+    <div class="field"><label>State</label><input id="f-state" placeholder="IL"></div>
+  </div>
+  <div class="field-row">
     <div class="field"><label>ZIP code</label><input id="f-zip" placeholder="60540"></div>
+    <div class="field"></div>
   </div>
   <div class="field-row">
     <div class="field"><label>Square footage (approx.)</label><input id="f-sqft" placeholder="e.g. 800" type="number"></div>
@@ -143,6 +148,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="confirm-modal">
+<div class="modal" style="max-width:360px">
+  <h2>Remove this lead?</h2>
+  <p style="font-size:14px;color:#555;margin-bottom:1.25rem">This will permanently delete <strong id="confirm-name"></strong> and all their activity. This cannot be undone.</p>
+  <div class="modal-actions">
+    <button class="btn" onclick="closeConfirm()">Cancel</button>
+    <button class="btn" id="confirm-delete-btn" style="background:#c0392b;color:#fff;border-color:#c0392b">Yes, remove</button>
+  </div>
+</div>
+</div>
 
 <script>
 const SUPA_URL='https://yajgpsafwjqyydvbnyyc.supabase.co';
@@ -181,7 +197,7 @@ async function loadLeads(){
     const data=await api('leads?order=created_at.desc');
     leads=(data||[]).map(r=>({
       id:r.id,name:r.name,fname:r.fname,lname:r.lname,
-      phone:r.phone,email:r.email,street:r.street,city:r.city,zip:r.zip,
+      phone:r.phone,email:r.email,street:r.street,city:r.city,state:r.state,zip:r.zip,
       sqft:r.sqft,source:r.source,stage:r.stage,jobDate:r.job_date||'',
       notes:r.notes,added:r.added,lastActivity:r.last_activity,
       activities:r.activities||[]
@@ -193,22 +209,16 @@ async function loadLeads(){
 }
 
 async function createLead(lead){
-  const row={name:lead.name,fname:lead.fname,lname:lead.lname,phone:lead.phone,email:lead.email,street:lead.street,city:lead.city,zip:lead.zip,sqft:lead.sqft,source:lead.source,stage:'new',job_date:'',notes:lead.notes,added:lead.added,last_activity:lead.added,activities:lead.activities};
+  const row={name:lead.name,fname:lead.fname,lname:lead.lname,phone:lead.phone,email:lead.email,street:lead.street,city:lead.city,state:lead.state,zip:lead.zip,sqft:lead.sqft,source:lead.source,stage:'new',job_date:'',notes:lead.notes,added:lead.added,last_activity:lead.added,activities:lead.activities};
   const data=await api('leads','POST',row);
   return data&&data[0]?data[0].id:null;
 }
 
 async function updateLead(lead){
-  await api(`leads?id=eq.${lead.id}`,'PATCH',{name:lead.name,fname:lead.fname,lname:lead.lname,phone:lead.phone,email:lead.email,street:lead.street,city:lead.city,zip:lead.zip,sqft:lead.sqft,source:lead.source,stage:lead.stage,job_date:lead.jobDate||'',notes:lead.notes,last_activity:lead.lastActivity,activities:lead.activities});
+  await api(`leads?id=eq.${lead.id}`,'PATCH',{name:lead.name,fname:lead.fname,lname:lead.lname,phone:lead.phone,email:lead.email,street:lead.street,city:lead.city,state:lead.state,zip:lead.zip,sqft:lead.sqft,source:lead.source,stage:lead.stage,job_date:lead.jobDate||'',notes:lead.notes,last_activity:lead.lastActivity,activities:lead.activities});
 }
 
-async function deleteLead(id){
-  leads=leads.filter(l=>l.id!==id);
-  if(openCard===id)openCard=null;
-  render();
-  await api(`leads?id=eq.${id}`,'DELETE');
-  toast('Lead removed');
-}
+
 
 function toast(msg){
   const el=document.getElementById('toast');
@@ -243,8 +253,32 @@ function formatDate(ds){
 }
 
 function fullAddress(lead){
-  return[lead.street,lead.city,lead.zip].filter(Boolean).join(', ')||'—';
+  return[lead.street,lead.city,lead.state,lead.zip].filter(Boolean).join(', ')||'—';
 }
+
+let pendingDeleteId=null;
+function confirmDelete(id){
+  const lead=leads.find(l=>l.id===id);
+  if(!lead)return;
+  pendingDeleteId=id;
+  document.getElementById('confirm-name').textContent=lead.name;
+  document.getElementById('confirm-modal').classList.add('open');
+}
+function closeConfirm(){
+  pendingDeleteId=null;
+  document.getElementById('confirm-modal').classList.remove('open');
+}
+document.getElementById('confirm-delete-btn').addEventListener('click',async function(){
+  if(!pendingDeleteId)return;
+  const id=pendingDeleteId;
+  closeConfirm();
+  leads=leads.filter(l=>l.id!==id);
+  if(openCard===id)openCard=null;
+  render();
+  await api(`leads?id=eq.${id}`,'DELETE');
+  toast('Lead removed');
+});
+document.getElementById('confirm-modal').addEventListener('click',function(e){if(e.target===this)closeConfirm();});
 
 function render(){
   const q=(document.getElementById('search').value||'').toLowerCase();
@@ -327,7 +361,7 @@ function render(){
           </div>
         </div>
         <div style="display:flex;gap:8px;justify-content:flex-end">
-          <button class="btn danger-btn" onclick="event.stopPropagation();deleteLead('${lead.id}')">Remove lead</button>
+          <button class="btn danger-btn" onclick="event.stopPropagation();confirmDelete('${lead.id}')">Remove lead</button>
         </div>
       </div>
     </div>`;
@@ -385,7 +419,7 @@ async function addActivity(id){
 function setFilter(s){filterStage=s;render();}
 
 function openModal(){
-  ['f-fname','f-lname','f-phone','f-email','f-street','f-city','f-zip','f-notes'].forEach(id=>document.getElementById(id).value='');
+  ['f-fname','f-lname','f-phone','f-email','f-street','f-city','f-state','f-zip','f-notes'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('f-sqft').value='';
   document.getElementById('f-source').value='Website form';
   document.getElementById('modal').classList.add('open');
@@ -406,6 +440,7 @@ async function saveLead(){
     email:document.getElementById('f-email').value.trim(),
     street:document.getElementById('f-street').value.trim(),
     city:document.getElementById('f-city').value.trim(),
+    state:document.getElementById('f-state').value.trim(),
     zip:document.getElementById('f-zip').value.trim(),
     sqft:document.getElementById('f-sqft').value.trim(),
     source,stage:'new',jobDate:'',
@@ -428,6 +463,19 @@ async function saveLead(){
 
 document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
 loadLeads();
+setInterval(async()=>{
+  try{
+    const data=await api('leads?order=created_at.desc');
+    leads=(data||[]).map(r=>({
+      id:r.id,name:r.name,fname:r.fname,lname:r.lname,
+      phone:r.phone,email:r.email,street:r.street,city:r.city,state:r.state,zip:r.zip,
+      sqft:r.sqft,source:r.source,stage:r.stage,jobDate:r.job_date||'',
+      notes:r.notes,added:r.added,lastActivity:r.last_activity,
+      activities:r.activities||[]
+    }));
+    render();
+  }catch(e){}
+},30000);
 </script>
 </body>
 </html>
