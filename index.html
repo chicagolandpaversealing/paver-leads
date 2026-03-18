@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead & Job Tracker — Chicagoland Paver Sealing</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;min-height:100vh;padding:1rem}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:1rem 0 1.25rem;flex-wrap:wrap;gap:8px}
+.hdr h1{font-size:18px;font-weight:600;color:#1a1a1a}
+.hdr span{font-size:13px;color:#666}
+.attn-bar{background:#fef3cd;border:1px solid #f5c518;border-radius:8px;padding:10px 14px;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.attn-bar span{font-size:13px;color:#856404;font-weight:600}
+.attn-pill{background:rgba(0,0,0,0.08);border-radius:20px;padding:3px 10px;font-size:12px;color:#856404;cursor:pointer;white-space:nowrap}
+.attn-pill:hover{background:rgba(0,0,0,0.15)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;margin-bottom:1.25rem}
+.stat{background:#fff;border-radius:8px;padding:12px;text-align:center;border:1px solid #e5e5e5}
+.stat-n{font-size:22px;font-weight:600;color:#1a1a1a}
+.stat-l{font-size:12px;color:#666;margin-top:2px}
+.controls{display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;align-items:center}
+.controls input{flex:1;min-width:160px;font-size:14px;padding:8px 12px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a}
+.controls input:focus{outline:none;border-color:#378ADD}
+.btn{background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;color:#1a1a1a;white-space:nowrap}
+.btn:hover{background:#f5f5f3}
+.btn.primary{background:#378ADD;color:#fff;border-color:#378ADD}
+.btn.primary:hover{background:#2a6fb5}
+.leads{display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:14px 16px;cursor:pointer;transition:border-color 0.15s}
+.card:hover{border-color:#aaa}
+.card.urgent{border-left:4px solid #E24B4A}
+.card.warn{border-left:4px solid #EF9F27}
+.card.ok{border-left:4px solid #639922}
+.card-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.avatar{width:36px;height:36px;border-radius:50%;background:#dbeeff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#185FA5;flex-shrink:0}
+.card-name{font-size:15px;font-weight:600;color:#1a1a1a}
+.card-sub{font-size:13px;color:#666}
+.stage-badge{margin-left:auto;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;white-space:nowrap}
+.days-badge{font-size:12px;color:#666;margin-left:6px;white-space:nowrap}
+.card-detail{margin-top:10px;padding-top:10px;border-top:1px solid #eee;display:none;flex-direction:column;gap:14px}
+.card-detail.open{display:flex}
+.detail-row{display:flex;gap:8px;font-size:13px;flex-wrap:wrap}
+.detail-label{color:#666;min-width:90px;flex-shrink:0}
+.detail-val{color:#1a1a1a}
+.activity-log{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto}
+.act-item{font-size:12px;color:#555;padding:7px 10px;background:#f8f8f6;border-radius:6px}
+.act-item strong{color:#1a1a1a;font-weight:600}
+.add-act{display:flex;gap:6px;flex-wrap:wrap}
+.add-act input{flex:1;min-width:120px;font-size:13px;padding:7px 10px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a}
+.add-act input:focus{outline:none;border-color:#378ADD}
+.add-act select{font-size:13px;padding:7px 8px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a}
+.stage-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.stage-btn{font-size:12px;padding:4px 10px;border-radius:20px;border:1px solid #ddd;background:#f5f5f3;cursor:pointer;color:#555}
+.stage-btn.active{background:#dbeeff;color:#185FA5;border-color:#378ADD;font-weight:600}
+.stage-btn:hover:not(.active){background:#eee}
+.section-label{font-size:11px;color:#999;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center;padding:1rem}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:12px;border:1px solid #ddd;padding:1.5rem;width:100%;max-width:460px;max-height:90vh;overflow-y:auto}
+.modal h2{font-size:16px;font-weight:600;margin-bottom:1rem;color:#1a1a1a}
+.field{margin-bottom:12px}
+.field label{font-size:13px;color:#555;display:block;margin-bottom:4px;font-weight:500}
+.field input,.field select{width:100%;font-size:14px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a}
+.field input:focus,.field select:focus{outline:none;border-color:#378ADD}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.filter-btn{font-size:12px;padding:4px 10px;border-radius:20px;border:1px solid #ddd;background:#f5f5f3;cursor:pointer;color:#555}
+.filter-btn.active{background:#fff;border-color:#aaa;color:#1a1a1a;font-weight:600}
+.empty{text-align:center;padding:2rem;color:#888;font-size:14px}
+.loading{text-align:center;padding:2rem;color:#888;font-size:14px}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:#1a1a1a;border-radius:8px;padding:10px 16px;font-size:13px;color:#fff;z-index:200;display:none;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+.toast.show{display:block}
+.danger-btn{color:#c0392b;border-color:#f5c6c6}
+.danger-btn:hover{background:#fff5f5}
+@media(max-width:480px){
+  .field-row{grid-template-columns:1fr}
+  .hdr h1{font-size:16px}
+  .card-top{gap:8px}
+  .stage-badge{font-size:10px}
+}
+</style>
+</head>
+<body>
+
+<div style="max-width:860px;margin:0 auto">
+<div class="hdr">
+  <h1>Lead & Job Tracker — Chicagoland Paver Sealing</h1>
+  <span id="today-date"></span>
+</div>
+
+<div class="attn-bar" id="attn-bar" style="display:none">
+  <span>&#9888; Needs attention:</span>
+  <div id="attn-pills" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-n" id="s-active">—</div><div class="stat-l">Active leads</div></div>
+  <div class="stat"><div class="stat-n" id="s-followup">—</div><div class="stat-l">Need follow-up</div></div>
+  <div class="stat"><div class="stat-n" id="s-scheduled">—</div><div class="stat-l">Jobs scheduled</div></div>
+  <div class="stat"><div class="stat-n" id="s-done">—</div><div class="stat-l">Completed</div></div>
+</div>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="Search by name, city, or address..." oninput="render()">
+  <button class="btn primary" onclick="openModal()">+ Add lead</button>
+</div>
+
+<div class="filter-row" id="filter-row"></div>
+<div class="leads" id="leads-list"><div class="loading">Loading your leads...</div></div>
+</div>
+
+<div class="modal-bg" id="modal">
+<div class="modal">
+  <h2>Add new lead</h2>
+  <div class="field-row">
+    <div class="field"><label>First name</label><input id="f-fname" placeholder="John"></div>
+    <div class="field"><label>Last name</label><input id="f-lname" placeholder="Smith"></div>
+  </div>
+  <div class="field-row">
+    <div class="field"><label>Phone</label><input id="f-phone" placeholder="630-555-1234"></div>
+    <div class="field"><label>Email</label><input id="f-email" placeholder="john@email.com"></div>
+  </div>
+  <div class="field"><label>Street address</label><input id="f-street" placeholder="123 Oak St"></div>
+  <div class="field-row">
+    <div class="field"><label>City</label><input id="f-city" placeholder="Naperville"></div>
+    <div class="field"><label>ZIP code</label><input id="f-zip" placeholder="60540"></div>
+  </div>
+  <div class="field-row">
+    <div class="field"><label>Square footage (approx.)</label><input id="f-sqft" placeholder="e.g. 800" type="number"></div>
+    <div class="field"><label>How they contacted you</label>
+      <select id="f-source">
+        <option>Website form</option><option>Phone call</option><option>Text</option><option>Email</option><option>Referral</option><option>Other</option>
+      </select>
+    </div>
+  </div>
+  <div class="field"><label>Notes (optional)</label><input id="f-notes" placeholder="e.g. Back patio, travertine, wants clean + seal"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="closeModal()">Cancel</button>
+    <button class="btn primary" onclick="saveLead()">Save lead</button>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPA_URL='https://yajgpsafwjqyydvbnyyc.supabase.co';
+const SUPA_KEY='sb_publishable_7kdYN6gP7rWTs2Ju0Y6pUg_r4km256y';
+
+const STAGES=[
+  {id:'new',label:'New lead',color:'#185FA5',bg:'#dbeeff',days:1},
+  {id:'contacted',label:'Contacted',color:'#3B6D11',bg:'#e4f5d0',days:2},
+  {id:'details',label:'Details gathered',color:'#3B6D11',bg:'#e4f5d0',days:3},
+  {id:'meeting',label:'Meeting scheduled',color:'#7a4f00',bg:'#fef3cd',days:3},
+  {id:'estimate',label:'Estimate sent',color:'#7a4f00',bg:'#fef3cd',days:3},
+  {id:'followup',label:'Follow-up needed',color:'#922b21',bg:'#fde8e7',days:2},
+  {id:'sold',label:'Sold & scheduled',color:'#0a5740',bg:'#d0f0e8',days:null},
+  {id:'complete',label:'Job complete',color:'#4a2c8a',bg:'#ede8fb',days:2},
+  {id:'reviewed',label:'Review requested',color:'#444',bg:'#efefed',days:null}
+];
+
+const today=new Date();
+document.getElementById('today-date').textContent=today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+let leads=[];
+let openCard=null;
+let filterStage='all';
+
+async function api(path,method='GET',body=null){
+  const opts={method,headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json','Prefer':'return=representation'}};
+  if(body)opts.body=JSON.stringify(body);
+  const res=await fetch(SUPA_URL+'/rest/v1/'+path,opts);
+  if(!res.ok){const e=await res.text();throw new Error(e);}
+  const text=await res.text();
+  return text?JSON.parse(text):null;
+}
+
+async function loadLeads(){
+  try{
+    const data=await api('leads?order=created_at.desc');
+    leads=(data||[]).map(r=>({
+      id:r.id,name:r.name,fname:r.fname,lname:r.lname,
+      phone:r.phone,email:r.email,street:r.street,city:r.city,zip:r.zip,
+      sqft:r.sqft,source:r.source,stage:r.stage,jobDate:r.job_date||'',
+      notes:r.notes,added:r.added,lastActivity:r.last_activity,
+      activities:r.activities||[]
+    }));
+    render();
+  }catch(e){
+    document.getElementById('leads-list').innerHTML='<div class="empty">Could not connect to database. Check your internet connection and try refreshing.</div>';
+  }
+}
+
+async function createLead(lead){
+  const row={name:lead.name,fname:lead.fname,lname:lead.lname,phone:lead.phone,email:lead.email,street:lead.street,city:lead.city,zip:lead.zip,sqft:lead.sqft,source:lead.source,stage:'new',job_date:'',notes:lead.notes,added:lead.added,last_activity:lead.added,activities:lead.activities};
+  const data=await api('leads','POST',row);
+  return data&&data[0]?data[0].id:null;
+}
+
+async function updateLead(lead){
+  await api(`leads?id=eq.${lead.id}`,'PATCH',{name:lead.name,fname:lead.fname,lname:lead.lname,phone:lead.phone,email:lead.email,street:lead.street,city:lead.city,zip:lead.zip,sqft:lead.sqft,source:lead.source,stage:lead.stage,job_date:lead.jobDate||'',notes:lead.notes,last_activity:lead.lastActivity,activities:lead.activities});
+}
+
+async function deleteLead(id){
+  leads=leads.filter(l=>l.id!==id);
+  if(openCard===id)openCard=null;
+  render();
+  await api(`leads?id=eq.${id}`,'DELETE');
+  toast('Lead removed');
+}
+
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+function daysSince(dateStr){
+  if(!dateStr)return 0;
+  const d=new Date(dateStr+'T12:00:00');
+  return Math.floor((today-d)/(1000*60*60*24));
+}
+
+function getStage(id){return STAGES.find(s=>s.id===id)||STAGES[0]}
+
+function urgency(lead){
+  const stage=getStage(lead.stage);
+  if(!stage.days)return 'ok';
+  const d=daysSince(lead.lastActivity);
+  if(d>=stage.days*2)return 'urgent';
+  if(d>=stage.days)return 'warn';
+  return 'ok';
+}
+
+function initials(name){return(name||'?').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)}
+
+function formatDate(ds){
+  if(!ds)return '—';
+  const d=new Date(ds+'T12:00:00');
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+
+function fullAddress(lead){
+  return[lead.street,lead.city,lead.zip].filter(Boolean).join(', ')||'—';
+}
+
+function render(){
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  let filtered=leads.filter(l=>{
+    const match=l.name.toLowerCase().includes(q)||(l.city||'').toLowerCase().includes(q)||(l.street||'').toLowerCase().includes(q)||(l.zip||'').toLowerCase().includes(q);
+    return match&&(filterStage==='all'||l.stage===filterStage);
+  });
+
+  document.getElementById('s-active').textContent=leads.filter(l=>!['complete','reviewed'].includes(l.stage)).length;
+  document.getElementById('s-followup').textContent=leads.filter(l=>urgency(l)!=='ok'&&!['complete','reviewed'].includes(l.stage)).length;
+  document.getElementById('s-scheduled').textContent=leads.filter(l=>l.stage==='sold').length;
+  document.getElementById('s-done').textContent=leads.filter(l=>['complete','reviewed'].includes(l.stage)).length;
+
+  const urgent=leads.filter(l=>urgency(l)!=='ok'&&!['complete','reviewed'].includes(l.stage));
+  const bar=document.getElementById('attn-bar');
+  if(urgent.length){
+    bar.style.display='flex';
+    document.getElementById('attn-pills').innerHTML=urgent.map(l=>`<span class="attn-pill" onclick="focusLead('${l.id}')">${l.name} — ${daysSince(l.lastActivity)}d ago</span>`).join('');
+  }else{bar.style.display='none';}
+
+  const allStagesUsed=['all',...new Set(leads.map(l=>l.stage))];
+  document.getElementById('filter-row').innerHTML=allStagesUsed.map(sid=>{
+    const label=sid==='all'?'All':getStage(sid).label;
+    const count=sid==='all'?leads.length:leads.filter(l=>l.stage===sid).length;
+    return `<button class="filter-btn${filterStage===sid?' active':''}" onclick="setFilter('${sid}')">${label} (${count})</button>`;
+  }).join('');
+
+  const list=document.getElementById('leads-list');
+  if(!filtered.length){list.innerHTML='<div class="empty">'+(leads.length?'No leads match your search.':'No leads yet. Click "+ Add lead" to get started.')+'</div>';return;}
+
+  filtered.sort((a,b)=>{
+    const uOrder={'urgent':0,'warn':1,'ok':2};
+    const ua=uOrder[urgency(a)],ub=uOrder[urgency(b)];
+    if(ua!==ub)return ua-ub;
+    return new Date(a.lastActivity)-new Date(b.lastActivity);
+  });
+
+  list.innerHTML=filtered.map(lead=>{
+    const stage=getStage(lead.stage);
+    const urg=urgency(lead);
+    const d=daysSince(lead.lastActivity);
+    const dLabel=d===0?'today':`${d}d ago`;
+    const isOpen=openCard===lead.id;
+    const showJobDate=lead.stage==='sold'||lead.stage==='complete';
+    const addr=fullAddress(lead);
+    return `<div class="card ${urg}" id="card-${lead.id}" onclick="toggleCard('${lead.id}')">
+      <div class="card-top">
+        <div class="avatar">${initials(lead.name)}</div>
+        <div>
+          <div class="card-name">${lead.name}</div>
+          <div class="card-sub">${addr} &middot; ${lead.source||''}</div>
+        </div>
+        <span class="stage-badge" style="background:${stage.bg};color:${stage.color}">${stage.label}</span>
+        <span class="days-badge">Last activity: ${dLabel}</span>
+      </div>
+      <div class="card-detail${isOpen?' open':''}" id="detail-${lead.id}">
+        <div>
+          <div class="section-label">Contact & property</div>
+          <div class="detail-row"><span class="detail-label">Phone</span><span class="detail-val">${lead.phone||'—'}</span></div>
+          <div class="detail-row"><span class="detail-label">Email</span><span class="detail-val">${lead.email||'—'}</span></div>
+          <div class="detail-row"><span class="detail-label">Address</span><span class="detail-val">${addr}</span></div>
+          <div class="detail-row"><span class="detail-label">Sq footage</span><span class="detail-val">${lead.sqft?lead.sqft+' sq ft':'—'}</span></div>
+          <div class="detail-row"><span class="detail-label">Notes</span><span class="detail-val">${lead.notes||'—'}</span></div>
+          <div class="detail-row"><span class="detail-label">Lead received</span><span class="detail-val">${formatDate(lead.added)}</span></div>
+          ${showJobDate?`<div class="detail-row"><span class="detail-label">Job date</span><span class="detail-val"><input type="date" value="${lead.jobDate||''}" style="font-size:13px;padding:4px 8px;border:1px solid #ddd;border-radius:6px;background:#fff;color:#1a1a1a" onchange="setJobDate('${lead.id}',this.value)" onclick="event.stopPropagation()"></span></div>`:''}
+        </div>
+        <div>
+          <div class="section-label">Move to stage</div>
+          <div class="stage-row">${STAGES.map(s=>`<button class="stage-btn${lead.stage===s.id?' active':''}" onclick="event.stopPropagation();setStage('${lead.id}','${s.id}')">${s.label}</button>`).join('')}</div>
+        </div>
+        <div>
+          <div class="section-label">Activity log</div>
+          <div class="activity-log">${(lead.activities||[]).slice().reverse().map(a=>`<div class="act-item"><strong>${formatDate(a.date)} &mdash; ${a.type}:</strong> ${a.note}</div>`).join('')||'<div class="act-item">No activity logged yet.</div>'}</div>
+          <div class="add-act" style="margin-top:8px" onclick="event.stopPropagation()">
+            <select id="act-type-${lead.id}">
+              <option>Called</option><option>Texted</option><option>Emailed</option><option>Met</option><option>Sent estimate</option><option>Received reply</option><option>Approved</option><option>Completed</option><option>Requested review</option><option>Other</option>
+            </select>
+            <input id="act-note-${lead.id}" placeholder="Add a note...">
+            <button class="btn primary" onclick="addActivity('${lead.id}')">Log</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn danger-btn" onclick="event.stopPropagation();deleteLead('${lead.id}')">Remove lead</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCard(id){
+  openCard=openCard===id?null:id;
+  render();
+  if(openCard){setTimeout(()=>{const el=document.getElementById(`card-${id}`);if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'});},50);}
+}
+
+function focusLead(id){
+  openCard=id;filterStage='all';
+  document.getElementById('search').value='';
+  render();
+  setTimeout(()=>{const el=document.getElementById(`card-${id}`);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},50);
+}
+
+async function setStage(id,stage){
+  const lead=leads.find(l=>l.id===id);
+  if(!lead)return;
+  const prev=lead.stage;
+  lead.stage=stage;
+  lead.lastActivity=new Date().toISOString().split('T')[0];
+  lead.activities.push({date:lead.lastActivity,type:'Stage change',note:`Moved from "${getStage(prev).label}" to "${getStage(stage).label}"`});
+  render();
+  await updateLead(lead);
+  toast('Stage updated');
+}
+
+async function setJobDate(id,val){
+  const lead=leads.find(l=>l.id===id);
+  if(!lead)return;
+  lead.jobDate=val;
+  await updateLead(lead);
+  toast('Job date saved');
+}
+
+async function addActivity(id){
+  const lead=leads.find(l=>l.id===id);
+  if(!lead)return;
+  const type=document.getElementById(`act-type-${id}`).value;
+  const note=document.getElementById(`act-note-${id}`).value.trim();
+  if(!note)return;
+  const d=new Date().toISOString().split('T')[0];
+  lead.activities.push({date:d,type,note});
+  lead.lastActivity=d;
+  document.getElementById(`act-note-${id}`).value='';
+  render();
+  await updateLead(lead);
+  toast('Activity logged');
+}
+
+function setFilter(s){filterStage=s;render();}
+
+function openModal(){
+  ['f-fname','f-lname','f-phone','f-email','f-street','f-city','f-zip','f-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-sqft').value='';
+  document.getElementById('f-source').value='Website form';
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+async function saveLead(){
+  const fname=document.getElementById('f-fname').value.trim();
+  const lname=document.getElementById('f-lname').value.trim();
+  const name=[fname,lname].filter(Boolean).join(' ');
+  if(!name){alert('Please enter at least a first name.');return;}
+  const d=new Date().toISOString().split('T')[0];
+  const source=document.getElementById('f-source').value;
+  const lead={
+    name,fname,lname,
+    phone:document.getElementById('f-phone').value.trim(),
+    email:document.getElementById('f-email').value.trim(),
+    street:document.getElementById('f-street').value.trim(),
+    city:document.getElementById('f-city').value.trim(),
+    zip:document.getElementById('f-zip').value.trim(),
+    sqft:document.getElementById('f-sqft').value.trim(),
+    source,stage:'new',jobDate:'',
+    notes:document.getElementById('f-notes').value.trim(),
+    added:d,lastActivity:d,
+    activities:[{date:d,type:'Received',note:`New lead via ${source}`}]
+  };
+  closeModal();
+  try{
+    const newId=await createLead(lead);
+    lead.id=newId;
+    leads.unshift(lead);
+    openCard=newId;
+    render();
+    toast('Lead saved');
+  }catch(e){
+    toast('Error saving — check your connection');
+  }
+}
+
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+loadLeads();
+</script>
+</body>
+</html>
