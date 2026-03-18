@@ -288,7 +288,7 @@ function render(){
   });
 
   document.getElementById('s-active').textContent=leads.filter(l=>!['complete','reviewed'].includes(l.stage)).length;
-  document.getElementById('s-followup').textContent=leads.filter(l=>urgency(l)!=='ok'&&!['complete','reviewed'].includes(l.stage)).length;
+  document.getElementById('s-followup').textContent=leads.filter(l=>!['complete','reviewed'].includes(l.stage)&&(l.stage==='followup'||urgency(l)!=='ok')).length;
   document.getElementById('s-scheduled').textContent=leads.filter(l=>l.stage==='sold').length;
   document.getElementById('s-done').textContent=leads.filter(l=>['complete','reviewed'].includes(l.stage)).length;
 
